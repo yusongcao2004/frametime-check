@@ -1,0 +1,43 @@
+[
+  {
+    "capture": "cyberpunk2077_fg_off.csv.gz",
+    "process": "Cyberpunk2077.exe",
+    "game": "Cyberpunk 2077",
+    "scene": "built-in benchmark, 60 s window starting 3 s after the scene has loaded",
+    "gpu": "GeForce RTX 5070",
+    "driver": "610.62",
+    "resolution": "2560x1440",
+    "settings": {
+      "preset": "Ray Tracing: Low",
+      "dlss_super_resolution": "Auto",
+      "ray_reconstruction": "off",
+      "vsync": "off",
+      "frame_generation": "off"
+    },
+    "runs": [
+      {"label": "warmup", "start": 5.00, "end": 65.00},
+      {"label": "run-1", "start": 170.21, "end": 230.21},
+      {"label": "run-2", "start": 321.54, "end": 381.54},
+      {"label": "run-3", "start": 450.75, "end": 510.75}
+    ]
+  },
+  {
+    "capture": "cyberpunk2077_stray_run.csv.gz",
+    "process": "Cyberpunk2077.exe",
+    "game": "Cyberpunk 2077",
+    "scene": "built-in benchmark, 60 s window starting 3 s after the scene has loaded",
+    "gpu": "GeForce RTX 5070",
+    "driver": "610.62",
+    "resolution": "2560x1440",
+    "settings": {
+      "preset": "Ray Tracing: Low",
+      "dlss_super_resolution": "Auto",
+      "ray_reconstruction": "off",
+      "vsync": "off",
+      "frame_generation": "switched on in the menu, not active without a restart"
+    },
+    "runs": [
+      {"label": "stray-1", "start": 5.00, "end": 65.00}
+    ]
+  }
+]

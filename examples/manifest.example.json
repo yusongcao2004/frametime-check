@@ -1,0 +1,17 @@
+[
+  {
+    "capture": "a.csv",
+    "process": "game.exe",
+    "game": "Name of the game",
+    "scene": "built-in benchmark",
+    "gpu": "GeForce RTX 5070",
+    "driver": "000.00",
+    "resolution": "2560x1440",
+    "settings": {"preset": "High", "frame_generation": "off"},
+    "runs": [
+      {"label": "fg-off-1", "start": "10:14:05", "end": "10:15:10"},
+      {"label": "fg-off-2", "start": "10:16:00", "end": "10:17:05"},
+      {"label": "fg-off-3", "start": "10:17:50", "end": "10:18:55"}
+    ]
+  }
+]
