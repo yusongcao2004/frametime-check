@@ -136,11 +136,16 @@ def read_frames(path: str, process: str) -> list[Frame]:
 
 def check_time_unit(path: str, frames: list[Frame]) -> None:
     """Refuse a capture whose time column and frame intervals disagree by a factor of 100, i.e. a wrong time unit."""
-    steps = [b.t - a.t for a, b in zip(frames, frames[1:])]
+    steps: list[float] = []
+    last: dict[str, float] = {}
+    for frame in frames:  # per swap chain; generated frames repeat the time of their Present call, so 0 is skipped
+        if frame.t > last.get(frame.swap_chain, frame.t):
+            steps.append(frame.t - last[frame.swap_chain])
+        last[frame.swap_chain] = frame.t
     intervals = [f.presented_ms / 1000.0 for f in frames if f.presented_ms]
-    if len(steps) < 20 or not intervals:
+    if len(frames) < 21 or not intervals:
         return
-    step, interval = statistics.median(steps), statistics.median(intervals)
+    step, interval = statistics.median(steps or [0.0]), statistics.median(intervals)
     if not interval / 100 < step < interval * 100:
         raise ValueError(f"{path}: the time column advances {step:.6f} s per frame, but the frame interval is "
                          f"{interval:.6f} s; the unit of the time column was not recognised")

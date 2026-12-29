@@ -32,7 +32,7 @@ def build_server(db_path: str) -> MCPServer:
     def list_runs(source: str = "displayed") -> list[dict[str, Any]]:
         """All stored runs: label, game, scene, gpu, driver, resolution, settings, capture file, CSV rows and metrics.
 
-        source is 'displayed' (time each frame stayed on screen) or 'presented' (time between Present calls).
+        source is 'displayed' (time between two frames reaching the screen) or 'presented' (time between Present calls).
         FPS values are frames per second; p99_ms and max_ms are frame intervals in milliseconds.
         """
         try:

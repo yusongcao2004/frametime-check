@@ -24,20 +24,24 @@ def inject(source: str, process: str, scale: float = 1.0, spike_every: int = 0, 
     handle, reader, cols = open_capture(source)
     interval_columns = [c for c in (cols["presented_ms"], cols["displayed_ms"]) if c]
     seen = changed = 0
-    with handle, open(out, "w", newline="", encoding="utf-8") as target:
-        writer = csv.DictWriter(target, fieldnames=reader.fieldnames)
-        writer.writeheader()
-        for row in reader:
-            if row[cols["process"]].lower() == process.lower():
-                seen += 1
-                spike = spike_ms if spike_every and seen % spike_every == 0 else 0.0
-                for column in interval_columns:
-                    old = number(row[column])
-                    if old:
-                        row[column] = f"{old * scale + spike:.4f}"
-                        changed += 1
-            writer.writerow(row)
-    if not changed:
-        out.unlink()
-        raise ValueError(f"{src.name}: no interval of process {process} to change")
+    part = out.with_name(out.name + ".part")  # renamed at the end, so a failed call leaves nothing half-written
+    try:
+        with handle, open(part, "w", newline="", encoding="utf-8") as target:
+            writer = csv.DictWriter(target, fieldnames=reader.fieldnames)
+            writer.writeheader()
+            for row in reader:
+                if row[cols["process"]].lower() == process.lower():
+                    seen += 1
+                    spike = spike_ms if spike_every and seen % spike_every == 0 else 0.0
+                    for column in interval_columns:
+                        old = number(row[column])
+                        if old:
+                            row[column] = f"{old * scale + spike:.4f}"
+                            changed += 1
+                writer.writerow(row)
+        if not changed:
+            raise ValueError(f"{src.name}: no interval of process {process} to change")
+        part.replace(out)
+    finally:
+        part.unlink(missing_ok=True)
     return out

@@ -93,7 +93,7 @@ The comparison uses the displayed intervals unless `--source presented` is given
 
 What goes into a run:
 
-- The run windows come from the manifest. They are declared there, not detected: `suggest-runs` only proposes stretches without a pause, and in these captures the game kept presenting in the menus. A window that ends after the capture is refused.
+- The run windows come from the manifest. They are declared there, not detected: `suggest-runs` only proposes stretches without a pause, and in these captures the game kept presenting in the menus. A window that ends after the capture is refused, and so is a label that another manifest already uses.
 - Intervals that reach out of the window are left out: the first one for columns that measure back to the previous frame (`MsBetweenPresents`, `MsBetweenDisplayChange`), the last one for columns that measure ahead to the next frame (`FrameTime`, `DisplayedTime`).
 - PresentMon measures intervals per swap chain. If the process presents on more than one, only the busiest swap chain of the run is used and the number of frames left out is stored.
 - Frames whose `FrameType` is not `Application` are counted per run but not treated differently. Without a `FrameType` column the count is empty, which means unknown.

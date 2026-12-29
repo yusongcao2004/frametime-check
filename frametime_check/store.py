@@ -145,7 +145,9 @@ def store_run(conn: sqlite3.Connection, capture_id: int, manifest: str, entry: d
     settings = {**entry.get("settings", {}), **run.get("settings", {})}
     has_types = any(f.frame_type for f in part)
     other_types = sum(1 for f in part if f.frame_type not in ("", "Application")) if has_types else None
-    conn.execute("DELETE FROM runs WHERE label = ?", (run["label"],))
+    owner = conn.execute("SELECT manifest FROM runs WHERE label = ?", (run["label"],)).fetchone()
+    if owner:
+        raise ValueError(f"run {run['label']}: the label is already used by {owner['manifest']}; choose another label or --db")
     values = (capture_id, manifest, run["label"], *(str(entry[field]) for field in CONFIG_FIELDS),
               json.dumps(settings, sort_keys=True), start_s, end_s, part[0].row, part[-1].row, other_types, left_out)
     run_id = conn.execute(
@@ -173,6 +175,8 @@ def select_runs(conn: sqlite3.Connection, selector: str, source: str) -> list[di
         if not matched:
             raise ValueError(f"no run with {source} metrics matches '{pattern}'")
         chosen.extend(run for run in matched if run["label"] not in {c["label"] for c in chosen})
+    if not chosen:
+        raise ValueError("no run label or pattern given")
     for run in chosen:
         run["settings"] = json.loads(run["settings"])
     return chosen

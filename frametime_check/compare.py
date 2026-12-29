@@ -27,7 +27,10 @@ def differing_fields(baseline: list[dict], candidate: list[dict], vary: list[str
                     problems.append(f"{name} runs {group[0]['label']} and {run['label']} differ in {key}")
         for i, run in enumerate(group):
             for other in group[i + 1:]:
-                if run["sha256"] == other["sha256"] and run["first_row"] <= other["last_row"] and other["first_row"] <= run["last_row"]:
+                same_rows = (run["sha256"] == other["sha256"]
+                             and run["first_row"] <= other["last_row"] and other["first_row"] <= run["last_row"])
+                same_numbers = all(run[key] == other[key] for key in ("frames", "duration_s", "p99_ms", "max_ms"))
+                if same_rows or same_numbers:  # the second catches a copy of the capture, e.g. .csv next to .csv.gz
                     problems.append(f"{name} runs {run['label']} and {other['label']} use the same part of the capture")
     a, b = configuration(baseline[0]), configuration(candidate[0])
     allowed = set(vary) | {f"settings.{key}" for key in vary}

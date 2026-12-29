@@ -51,6 +51,21 @@ class EdgeCases(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unit of the time column"):
             read_frames(self.path("bad.csv"), "game.exe")
 
+    def test_generated_frames_and_two_swap_chains_are_no_unit_error(self):
+        # PresentMon --track_frame_type writes one row per displayed frame; all rows of a Present call share its time
+        rows = [f"game.exe,{i * 20}.0,20.0,10.0,{kind},0xA" for i in range(200) for kind in ("Application", "Generated")]
+        rows += [f"game.exe,{i * 20}.05,20.0,10.0,Application,0xB" for i in range(200)]
+        rows.sort(key=lambda row: float(row.split(",")[1]))
+        self.write("gen.csv", ["Application,TimeInMs,MsBetweenPresents,MsBetweenDisplayChange,FrameType,SwapChainAddress"] + rows)
+        self.assertEqual(len(read_frames(self.path("gen.csv"), "game.exe")), 600)
+
+    def test_label_of_another_manifest_is_not_taken_over(self):
+        bounds = write_capture(self.path("a.csv"), [(1000, 10.0)] * 2)
+        ingest(self.conn, self.manifest(manifest_entry("a.csv", bounds, "x")))
+        with self.assertRaisesRegex(ValueError, "already used"):
+            ingest(self.conn, self.manifest(manifest_entry("a.csv", bounds, "x", gpu="Other GPU"), "other.json"))
+        self.assertEqual(select_runs(self.conn, "x-1", "displayed")[0]["gpu"], "Test GPU")
+
     def test_renamed_run_does_not_stay_in_the_database(self):
         bounds = write_capture(self.path("a.csv"), [(1000, 10.0)] * 2)
         entry = manifest_entry("a.csv", bounds, "x")
@@ -94,6 +109,14 @@ class EdgeCases(unittest.TestCase):
         runs = select_runs(self.conn, "x-*", "displayed")
         self.assertEqual(compare(runs, runs, [])["status"], "not comparable")
 
+    def test_copy_of_a_capture_is_not_another_run(self):
+        write_capture(self.path("a.csv"), [(3000, 10.0)])
+        with open(self.path("a.csv"), encoding="utf-8") as handle:
+            self.write("copy.csv", handle.read().split("\n"))  # one more empty line, so another SHA-256
+        ingest(self.conn, self.manifest([manifest_entry("a.csv", [(0.0, 28.0)], "a"), manifest_entry("copy.csv", [(0.0, 28.0)], "b")]))
+        runs = select_runs(self.conn, "*", "displayed")
+        self.assertIn("same part", compare(runs, runs, [])["problems"][0])
+
     def test_label_with_brackets_and_bad_options(self):
         bounds = write_capture(self.path("a.csv"), [(1000, 10.0)] * 3)
         entry = manifest_entry("a.csv", bounds, "x")
@@ -105,6 +128,8 @@ class EdgeCases(unittest.TestCase):
             compare(runs, runs, ["drivr"])
         with self.assertRaises(ValueError):
             compare(runs, runs, [], float("nan"))
+        with self.assertRaisesRegex(ValueError, "no run label"):
+            select_runs(self.conn, " , ", "displayed")
 
     def test_reading_never_creates_a_database(self):
         with self.assertRaisesRegex(ValueError, "no such database"):
@@ -129,7 +154,11 @@ class EdgeCases(unittest.TestCase):
         write_capture(self.path("a.csv"), [(100, 10.0)])
         with self.assertRaisesRegex(ValueError, "no interval"):
             inject(self.path("a.csv"), "wrong.exe", scale=1.05)
-        self.assertFalse(os.path.exists(self.path("a.SYNTHETIC.csv")))
+        self.assertEqual([name for name in os.listdir(self.folder) if "SYNTHETIC" in name], [])
+        good = inject(self.path("a.csv"), "game.exe", scale=1.05)
+        with self.assertRaises(ValueError):
+            inject(self.path("a.csv"), "wrong.exe", scale=1.05)
+        self.assertTrue(good.is_file())  # an earlier copy survives a failed call
 
 
 if __name__ == "__main__":
